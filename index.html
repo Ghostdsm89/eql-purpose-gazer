@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EQL Purpose Gazer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Menlo', 'Courier New', monospace;
+            background: #0f0f17;
+            color: #cdd6f4;
+            padding: 24px;
+        }
+        .eql-app { max-width: 1400px; margin: 0 auto; }
+        .eql-header { text-align: center; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid #313244; }
+        .eql-symbols { display: flex; justify-content: center; gap: 48px; font-size: 28px; font-weight: bold; margin-bottom: 12px; }
+        .symbol-input { color: #a6e3a1; }
+        .symbol-process { color: #89b4fa; }
+        .symbol-output { color: #f9e2af; }
+        .eql-tagline { color: #6c7086; font-size: 13px; }
+        .eql-columns { display: flex; gap: 16px; margin-bottom: 24px; }
+        .column { flex: 1; border-radius: 8px; overflow: hidden; }
+        .column-header { padding: 10px; text-align: center; font-weight: bold; font-size: 16px; }
+        .column-input .column-header { background: #1e3a2a; color: #a6e3a1; border-bottom: 2px solid #a6e3a1; }
+        .column-process .column-header { background: #1a2a4a; color: #89b4fa; border-bottom: 2px solid #89b4fa; }
+        .column-output .column-header { background: #3a3a1a; color: #f9e2af; border-bottom: 2px solid #f9e2af; }
+        .column-content { background: #1a1b26; padding: 12px; min-height: 400px; max-height: 450px; overflow-y: auto; font-size: 12px; }
+        .code-input-area { background: #1a1b26; border-radius: 8px; padding: 20px; margin-bottom: 24px; border: 1px solid #313244; }
+        textarea { width: 100%; height: 240px; background: #0f0f17; color: #cdd6f4; border: 1px solid #45475a; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 13px; resize: vertical; }
+        .button-group { display: flex; gap: 12px; margin-top: 12px; }
+        button { background: #313244; color: #cdd6f4; border: none; padding: 8px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: monospace; }
+        button:hover { background: #45475a; }
+        .btn-primary { background: #89b4fa; color: #1e1e2e; }
+        .annotated-area { background: #1a1b26; border-radius: 8px; padding: 20px; border: 1px solid #313244; margin-top: 24px; }
+        .annotated-code { background: #0f0f17; padding: 16px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; line-height: 1.5; }
+        .eql-item { padding: 6px 8px; margin-bottom: 8px; border-radius: 4px; font-size: 11px; word-break: break-word; }
+        .eql-item-input { background: #1e3a2a; border-left: 3px solid #a6e3a1; }
+        .eql-item-process { background: #1a2a4a; border-left: 3px solid #89b4fa; }
+        .eql-item-output { background: #3a3a1a; border-left: 3px solid #f9e2af; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px; margin-right: 8px; }
+        .badge-input { background: #a6e3a1; color: #1e1e2e; }
+        .badge-process { background: #89b4fa; color: #1e1e2e; }
+        .badge-output { background: #f9e2af; color: #1e1e2e; }
+        .line-number { color: #6c7086; margin-right: 12px; display: inline-block; width: 40px; text-align: right; }
+        .summary-bar { margin-top: 16px; padding: 12px; background: #1a1b26; border-radius: 6px; text-align: center; border: 1px solid #313244; }
+        .footer { text-align: center; font-size: 11px; color: #6c7086; margin-top: 32px; padding-top: 16px; border-top: 1px solid #313244; }
+    </style>
+</head>
+<body>
+<div class="eql-app">
+    <div class="eql-header">
+        <div class="eql-symbols">
+            <span class="symbol-input">(-) INPUT</span>
+            <span class="symbol-process">(=) PROCESS</span>
+            <span class="symbol-output">(+) OUTPUT</span>
+        </div>
+        <div class="eql-tagline">every program transforms input to output through process</div>
+    </div>
+    
+    <div class="code-input-area">
+        <textarea id="codeInput" placeholder="Paste code here..."></textarea>
+        <div class="button-group">
+            <button id="gazeBtn" class="btn-primary">gaze</button>
+            <button id="exampleBtn">example</button>
+            <button id="luaExampleBtn">lua example</button>
+            <button id="clearBtn">clear</button>
+        </div>
+    </div>
+    
+    <div class="eql-columns">
+        <div class="column column-input"><div class="column-header">(-) INPUT</div><div class="column-content" id="inputColumn">---</div></div>
+        <div class="column column-process"><div class="column-header">(=) PROCESS</div><div class="column-content" id="processColumn">---</div></div>
+        <div class="column column-output"><div class="column-header">(+) OUTPUT</div><div class="column-content" id="outputColumn">---</div></div>
+    </div>
+    
+    <div class="annotated-area">
+        <div class="annotated-title">annotated code</div>
+        <div class="annotated-code" id="annotatedCode">---</div>
+    </div>
+    
+    <div class="summary-bar" id="summaryBar">---</div>
+    <div class="footer">EQL Mindz 3yE — (-) input | (=) process | (+) output | modular</div>
+</div>
+
+<script src="core.js"></script>
+<script src="modules/lang-js.js"></script>
+<script src="modules/lang-lua.js"></script>
+<script src="modules/lang-python.js"></script>
+<script>
+    function escapeHtml(t) {
+        const div = document.createElement('div');
+        div.textContent = t;
+        return div.innerHTML;
+    }
+    
+    function renderAnalysis(result) {
+        // Input column
+        const inputCol = document.getElementById('inputColumn');
+        if (!result.inputs || result.inputs.length === 0) {
+            inputCol.innerHTML = '---';
+        } else {
+            inputCol.innerHTML = result.inputs.map(item => `
+                <div class="eql-item eql-item-input">
+                    <span class="badge badge-input">(-)</span>
+                    ${escapeHtml(item.text.substring(0, 100))}
+                    <div style="font-size: 10px; color: #6c7086; margin-top: 3px;">line ${item.line || '?'}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Process column
+        const processCol = document.getElementById('processColumn');
+        if (!result.processes || result.processes.length === 0) {
+            processCol.innerHTML = '---';
+        } else {
+            processCol.innerHTML = result.processes.map(item => `
+                <div class="eql-item eql-item-process">
+                    <span class="badge badge-process">(=)</span>
+                    ${escapeHtml(item.text.substring(0, 100))}
+                    <div style="font-size: 10px; color: #6c7086; margin-top: 3px;">line ${item.line || '?'}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Output column
+        const outputCol = document.getElementById('outputColumn');
+        if (!result.outputs || result.outputs.length === 0) {
+            outputCol.innerHTML = '---';
+        } else {
+            outputCol.innerHTML = result.outputs.map(item => `
+                <div class="eql-item eql-item-output">
+                    <span class="badge badge-output">(+)</span>
+                    ${escapeHtml(item.text.substring(0, 100))}
+                    <div style="font-size: 10px; color: #6c7086; margin-top: 3px;">line ${item.line || '?'}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Annotated code
+        if (result.lineMap) {
+            const code = document.getElementById('codeInput').value;
+            const lines = code.split('\n');
+            let annotated = '';
+            lines.forEach((line, idx) => {
+                const lineNum = idx + 1;
+                const type = result.lineMap[lineNum];
+                let badge = '';
+                if (type === 'input') badge = '<span class="badge badge-input">(-)</span>';
+                else if (type === 'process') badge = '<span class="badge badge-process">(=)</span>';
+                else if (type === 'output') badge = '<span class="badge badge-output">(+)</span>';
+                else badge = '<span style="opacity:0.3; margin-right:8px;"> </span>';
+                annotated += `<div><span class="line-number">${lineNum}</span>${badge}${escapeHtml(line)}</div>`;
+            });
+            document.getElementById('annotatedCode').innerHTML = annotated;
+        }
+        
+        // Summary
+        const summary = document.getElementById('summaryBar');
+        summary.innerHTML = `
+            <span style="color:#a6e3a1">(-) ${result.inputs ? result.inputs.length : 0} input</span>
+            <span style="color:#6c7086"> | </span>
+            <span style="color:#89b4fa">(=) ${result.processes ? result.processes.length : 0} process</span>
+            <span style="color:#6c7086"> | </span>
+            <span style="color:#f9e2af">(+) ${result.outputs ? result.outputs.length : 0} output</span>
+            <span style="color:#6c7086"> | </span>
+            <span>${(result.outputs && result.outputs.length > 0) ? 'purpose detected' : 'missing output'}</span>
+        `;
+    }
+    
+    function analyze() {
+        const code = document.getElementById('codeInput').value;
+        if (!code.trim()) {
+            document.getElementById('inputColumn').innerHTML = '---';
+            document.getElementById('processColumn').innerHTML = '---';
+            document.getElementById('outputColumn').innerHTML = '---';
+            document.getElementById('annotatedCode').innerHTML = '---';
+            document.getElementById('summaryBar').innerHTML = '---';
+            return;
+        }
+        const result = EQLCore.analyze(code);
+        renderAnalysis(result);
+    }
+    
+    function loadExample() {
+        document.getElementById('codeInput').value = `function calculateScore(kills, deaths, timeSurvived) {
+    let killScore = kills * 100;
+    let deathPenalty = deaths * 50;
+    let timeBonus = Math.floor(timeSurvived / 10);
+    let totalScore = killScore - deathPenalty + timeBonus;
+    if (totalScore < 0) totalScore = 0;
+    console.log("score: " + totalScore);
+    return totalScore;
+}`;
+        analyze();
+    }
+    
+    function loadLuaExample() {
+        document.getElementById('codeInput').value = `function love.load()
+    player = { x = 100, y = 300, vy = 0, score = 0, onGround = true }
+    coin = { x = 500, y = 300, collected = false }
+    flag = { x = 700, y = 280, reached = false }
+end
+
+function love.update(dt)
+    local right = love.keyboard.isDown("right")
+    local left = love.keyboard.isDown("left")
+    local jump = love.keyboard.isDown("space")
+    
+    if right then player.x = player.x + 200 * dt end
+    if left then player.x = player.x - 200 * dt end
+    
+    player.vy = player.vy + 800 * dt
+    player.y = player.y + player.vy * dt
+    
+    if player.y >= 300 then
+        player.y = 300
+        player.vy = 0
+        player.onGround = true
+        if jump then
+            player.vy = -300
+            player.onGround = false
+        end
+    else
+        player.onGround = false
+    end
+    
+    if not coin.collected and math.abs(player.x - coin.x) < 30 and math.abs(player.y - coin.y) < 30 then
+        coin.collected = true
+        player.score = player.score + 1
+    end
+    
+    if not flag.reached and player.x >= flag.x then
+        flag.reached = true
+        print("You win! Score: " .. player.score)
+    end
+end
+
+function love.draw()
+    love.graphics.setBackgroundColor(0.53, 0.81, 0.98)
+    love.graphics.setColor(0.39, 0.26, 0.13)
+    love.graphics.rectangle("fill", 0, 320, 800, 80)
+    love.graphics.setColor(0, 0, 1)
+    love.graphics.rectangle("fill", player.x, player.y, 30, 30)
+    if not coin.collected then
+        love.graphics.setColor(1, 1, 0)
+        love.graphics.circle("fill", coin.x + 15, coin.y + 15, 15)
+    end
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.setLineWidth(5)
+    love.graphics.line(flag.x, 280, flag.x, 350)
+    love.graphics.setColor(1, 0, 0)
+    love.graphics.rectangle("fill", flag.x, 280, 30, 40)
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.print("Score: " .. player.score, 10, 10)
+end`;
+        analyze();
+    }
+    
+    function clearAll() {
+        document.getElementById('codeInput').value = '';
+        document.getElementById('inputColumn').innerHTML = '---';
+        document.getElementById('processColumn').innerHTML = '---';
+        document.getElementById('outputColumn').innerHTML = '---';
+        document.getElementById('annotatedCode').innerHTML = '---';
+        document.getElementById('summaryBar').innerHTML = '---';
+    }
+    
+    document.getElementById('gazeBtn').addEventListener('click', analyze);
+    document.getElementById('exampleBtn').addEventListener('click', loadExample);
+    document.getElementById('luaExampleBtn').addEventListener('click', loadLuaExample);
+    document.getElementById('clearBtn').addEventListener('click', clearAll);
+    
+    // Load example on start
+    setTimeout(loadExample, 100);
+</script>
+</body>
+</html>
